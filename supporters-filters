@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Global Header — Donation Date Panel v5</title>
+<title>supporters-filters</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -513,6 +513,13 @@
   .cp-list { max-height:min(380px, calc(100vh - 320px)); overflow-y:auto; padding:0 8px; }
   .cp-item { display:flex; align-items:flex-start; gap:12px; width:100%; padding:10px 8px; border:0; border-radius:6px; background:#FFF; text-align:left; cursor:pointer; }
   .cp-item:hover { background:#F3F4F6; }
+  .cp-prow { display:flex; align-items:flex-start; gap:4px; }
+  .cp-prow > .cp-item { flex:1; min-width:0; }
+  .cp-exp { flex-shrink:0; width:28px; height:28px; margin-top:6px; display:grid; place-items:center; border:0; border-radius:4px; background:none; color:#6B7280; cursor:pointer; }
+  .cp-exp:hover { background:#F3F4F6; color:#111928; }
+  .cp-exp:focus-visible { outline:2px solid #128AED; outline-offset:-2px; }
+  .cp-kids { position:relative; margin:0 0 4px 16px; padding-left:12px; border-left:1px solid #E5E7EB; }
+  .cp-kid .cp-name { font-weight:400; }
   .cp-item:focus-visible { outline:2px solid #128AED; outline-offset:-2px; }
   .cp-item .sfb-cb { margin-top:2px; flex-shrink:0; }
   .cp-main { flex:1; min-width:0; display:flex; flex-direction:column; gap:4px; }
@@ -583,10 +590,20 @@
   .vx-pair { display:flex; gap:8px; }
   .vx-pair .fq-in { flex:1; min-width:0; }
   .vx-badge { margin-left:auto; flex-shrink:0; align-self:flex-start; margin-top:0; }
-  .vx-kinds { display:flex; gap:4px; margin:16px 16px 0; padding:2px; background:#F3F4F6; border-radius:8px; }
-  .vx-kind { flex:1; height:28px; border:0; border-radius:6px; background:none; font:500 14px/20px Inter,sans-serif; color:#6B7280; cursor:pointer; }
-  .vx-kind.is-on { background:#FFF; color:#111928; box-shadow:0 1px 2px rgba(0,0,0,.08); }
-  .vx-kind:focus-visible { outline:2px solid #128AED; outline-offset:-2px; }
+  /* DS Segmented Button Group (Toggle Button Group Item: rest / hover / focus / selected / disabled) */
+  .vx-kinds { margin:16px 16px 0; }
+  .sbg { display:inline-flex; vertical-align:top; }
+  .sbg-item { position:relative; height:32px; padding:0 12px; box-sizing:border-box; border:1px solid #D1D5DB; border-left-width:0; border-radius:0; background:#FFF; font:500 14px/20px Inter,sans-serif; color:#1F2A37; cursor:pointer; white-space:nowrap; }
+  .sbg-item:first-child { border-left-width:1px; border-radius:4px 0 0 4px; }
+  .sbg-item:last-child { border-radius:0 4px 4px 0; }
+  .sbg-item:hover { background:#F3F4F6; }
+  .sbg-item[aria-pressed="true"] { background:#C2DEFF; border-color:#128AED; color:#1658B5; z-index:1; }
+  .sbg-item[aria-pressed="true"]:not(:first-child) { box-shadow:-1px 0 0 0 #128AED; }
+  .vx-kinds .sbg { display:flex; width:100%; }
+  .cp-kinds + .cp-top { padding-top:12px; }
+  .vx-kinds .sbg-item { flex:1 1 0; min-width:0; }
+  .sbg-item:focus-visible { outline:2px solid #111928; outline-offset:2px; z-index:2; }
+  .sbg-item:disabled { background:#F9FAFB; color:#D1D5DB; cursor:not-allowed; }
   .vx-kinds + .vx-search { padding-top:12px; }
   .vx-empty { padding:12px 8px; font-size:14px; color:#6B7280; }
   .vx-hint { padding:12px 16px 0; font-size:12px; line-height:16px; color:#6B7280; border-top:1px solid #E5E7EB; }
@@ -897,6 +914,43 @@ const CAMPS = [
   { id: "c8", name: "Annual Gala 2026", date: "06/12/2026", owner: "Marcos Veiga", type: "EV", badge: "Event", bg: "#EDEBFE", bc: "#5521B5" },
   { id: "c9", name: "Year-End Giving 2026", date: "09/30/2026", owner: "Marcos Veiga" },
 ];
+/* Peer-to-peer: partners duplicate the original (parent) campaign into their own fundraiser pages (children) */
+const CAMP_CHILDREN = [
+  { id: "c1-a", parent: "c1", name: "Alex's school meals run", owner: "Alex Kim", date: "06/02/2023" },
+  { id: "c1-b", parent: "c1", name: "Maria's bake sale for school lunches", owner: "Maria Lopez", date: "07/19/2023" },
+  { id: "c1-c", parent: "c1", name: "Team Lincoln High", owner: "Jordan Lee", date: "09/05/2023" },
+  { id: "c1-d", parent: "c1", name: "Priya's birthday fundraiser", owner: "Priya Shah", date: "02/11/2024" },
+  { id: "c2-a", parent: "c2", name: "Sam paints for the arts", owner: "Sam Carter", date: "03/03/2022" },
+  { id: "c2-b", parent: "c2", name: "Lena's spring recital", owner: "Lena Novak", date: "04/21/2022" },
+  { id: "c4-a", parent: "c4", name: "Omar's leadership marathon", owner: "Omar Haddad", date: "10/01/2024" },
+];
+const campKids = (c) => CAMP_CHILDREN.filter((k) => k.parent === c.id);
+const CAMP_PAGE = " ::page"; /* token suffix: the original campaign page only, without partner pages */
+const campByName = (n) => CAMPS.find((c) => c.name === n) || CAMP_CHILDREN.find((c) => c.name === n);
+const campParentOf = (k) => CAMPS.find((c) => c.id === k.parent);
+/* what a donation to a campaign counts toward: the page itself, its parent's whole family, and "original page only" for direct gifts */
+function campTokens(names) {
+  const out = new Set();
+  (names || []).forEach((n) => { const c = campByName(n); out.add(n);
+    if (c && c.parent) out.add(campParentOf(c).name);
+    else if (c && campKids(c).length) out.add(n + CAMP_PAGE); });
+  return [...out];
+}
+function campLabel(tok) {
+  if (tok.endsWith(CAMP_PAGE)) return `${tok.slice(0, -CAMP_PAGE.length)} (original page only)`;
+  const c = campByName(tok);
+  if (c && c.parent) return `${campParentOf(c).name} › ${tok}`;
+  if (c && campKids(c).length) return `${tok} (all fundraisers)`;
+  return tok;
+}
+/* chip text: one entry per campaign family — "Name (all fundraisers)", "Name › Alex's page" or "Name › 3 pages" */
+function campChipParts(toks) {
+  const fam = new Map();
+  toks.forEach((tok) => { const page = tok.endsWith(CAMP_PAGE), c = page ? null : campByName(tok);
+    const key = page ? tok.slice(0, -CAMP_PAGE.length) : c && c.parent ? campParentOf(c).name : tok;
+    if (!fam.has(key)) fam.set(key, []); if (page || (c && c.parent)) fam.get(key).push(page ? "original page" : tok); });
+  return [...fam.entries()].map(([name, parts]) => !parts.length ? campLabel(name) : parts.length === 1 ? `${name} › ${parts[0]}` : `${name} › ${parts.length} pages`);
+}
 const CAMP_TYPE = { P2P: "Peer-to-Peer", EV: "Event", IRL: "In-Person" };
 const campType = (c) => CAMP_TYPE[c.type] || "Campaign";
 const campStatus = (c) => c.archived ? "Archived" : "Active";
@@ -1021,7 +1075,23 @@ const SEGMENTS = [
 ];
 const SEG_BY_NAME = Object.fromEntries(SEGMENTS.map((g) => [g.name, g]));
 
+SUPPORTERS.forEach((s, i) => {
+  s.campaigns = (s.campaigns || []).map((n, k) => { const c = CAMPS.find((x) => x.name === n); const kids = c ? campKids(c) : [];
+    return kids.length && (i + k) % 3 !== 0 ? kids[(i + k) % kids.length].name : n; });
+});
+MOCK_CAMPAIGNS.push(...CAMP_CHILDREN.map((k) => k.name));
 /* Profile & engagement mock data for the extra filters */
+/* Payment methods (mock): every supporter has a main method; some have a second or third from earlier gifts. Deterministic so counts are stable. */
+const PAYMENT_METHODS = ["Stripe Card", "PayPal", "Apple Pay", "Google Pay", "ACH Transfer", "Sepa", "iDEAL | Wero", "Crypto (The Giving Block)", "Stock", "DAFpay (The Giving Block)", "Crypto (Stripe)",
+  "Check", "Cash", "Credit Card", "Bank Transfer", "Cryptocurrency", "Bancontact Transfer", "Sofort Transfer", "Pre-authorized Debits", "Bacs Debits UK", "Becs Debits AU", "Card Reader", "US Bank Account",
+  "Cashapp", "Amazon Pay", "Pix", "Revolut Pay", "Satispay", "Klarna", "Afterpay / Clearpay", "Multibanco", "Others"];
+SUPPORTERS.forEach((s, i) => {
+  const main = ["Stripe Card", "PayPal", "Stripe Card", "Apple Pay", "ACH Transfer", "Stripe Card", "Google Pay", "Check", "PayPal", "Credit Card", "Stripe Card"][i % 11];
+  const m = [main];
+  if (i % 6 === 1) m.push("Stock");
+  if (i % 3 === 2) m.push(PAYMENT_METHODS[(i * 5 + 3) % PAYMENT_METHODS.length]);
+  s.paymentMethods = [...new Set(m)];
+});
 const EMAIL_STATUSES = ["Subscribed", "No email address", "Invalid email address", "Not subscribed", "Unsubscribed", "Suppressed – reported as spam", "Suppressed – bounced", "Suppressed – blocked by recipient"];
 const MEMBERSHIP_TIERS = ["Bronze", "Silver", "Gold"];
 const EDUCATION_LEVELS = ["High School", "Associate Degree", "Bachelors", "Masters", "Doctorate"];
@@ -1076,7 +1146,8 @@ const SFB_FIELDS = {
   frequency:     { label: "Donation type", group: "Donations", type: "enum", single: true, options: ["Non-recurring donations", "Recurring donations"],
                    optDesc: { "Non-recurring donations": "One or more donations not from a recurring plan", "Recurring donations": "Donations at set intervals as part of a recurring plan" },
                    get: (s) => s.plans ? sfbUniq(s.plans.map((p) => SFB_TYPE_LABEL[p.type])) : [SFB_TYPE_LABEL[s.donationType]] },
-  campaign:      { label: "Campaign", group: "Donations", type: "enum", options: MOCK_CAMPAIGNS, get: (s) => s.campaigns },
+  campaign:      { label: "Campaign", group: "Donations", type: "enum", options: MOCK_CAMPAIGNS, get: (s) => campTokens(s.campaigns) },
+  paymentMethod: { label: "Payment method", group: "Donations", type: "enum", options: PAYMENT_METHODS, desc: "Any donation paid this way", get: (s) => s.paymentMethods || [] },
   country:       { label: "Country", group: "Location", type: "enum", options: sfbUniq(SUPPORTERS.map((s) => s.country)), get: (s) => [s.country] },
   state:         { label: "State", group: "Location", type: "enum", options: sfbUniq(SUPPORTERS.map((s) => s.state)), get: (s) => [s.state] },
   city:          { label: "City", group: "Location", type: "enum", options: sfbUniq(SUPPORTERS.map((s) => s.city)), get: (s) => [s.city] },
@@ -1100,18 +1171,26 @@ const SFB_FIELDS = {
   social:        { label: "Social media", group: "Personal details", type: "enum", options: SOCIAL_NETWORKS, get: (s) => s.social || [] },
 };
 const SFB_QUICK = ["supporterType", "donationDate", "totalDonated", "frequency", "campaign", "list"];
-const SFB_OPS = { is: "is", isnot: "is not", before: "before", after: "after", between: "between",
-  gt: "greater than", lt: "less than", any: "is any of", none: "is none of", on: "is" };
-const sfbOpLabel = (field, o) => (SFB_FIELDS[field].groups || SFB_FIELDS[field].single) ? (o === "any" ? "is" : "is not") : SFB_OPS[o];
+const SFB_OPS = { is: "is", isnot: "is not", before: "before", after: "after", between: "between", nbetween: "not between",
+  gt: "greater than", lt: "less than", any: "is any of", all: "is all of", none: "is none of", on: "is" };
+/* Multi-select filters adapt their wording to the selection: one value reads "is" / "is not"; two or more read "is any of" / "is all of" / "is none of". */
+const sfbSingleVal = (field, val) => { const F = SFB_FIELDS[field]; return F.type === "enum" && !F.groups && !F.single && Array.isArray(val) && val.length <= 1; };
+const sfbOpLabel = (field, o, val) => (SFB_FIELDS[field].groups || SFB_FIELDS[field].single) ? (o === "any" ? "is" : "is not")
+  : sfbSingleVal(field, val) ? (o === "none" ? "is not" : "is") : SFB_OPS[o];
+/* With one value "any of" and "all of" mean the same, so the menu offers a single "is" */
+const sfbOpsShown = (r) => { const ops = sfbOpsFor(r.field); return sfbSingleVal(r.field, r.val) ? ops.filter((o) => o === "none" || o === (r.op === "all" ? "all" : "any")) : ops; };
 const sfbOpsFor = (f) => {
   const t = SFB_FIELDS[f].type;
-  if (t === "enum") return ["any", "none"];
-  if (t === "date") return SFB_FIELDS[f].plain ? ["on", "before", "after", "between"] : ["is", "isnot", "before", "after", "between"];
+  if (t === "enum") return f === "list" ? ["any", "all", "none"] : ["any", "none"];
+  if (t === "date") return SFB_FIELDS[f].plain ? ["on", "before", "after", "between"] : ["is", "isnot", "before", "after", "between", "nbetween"];
   return ["is", "isnot", "gt", "lt", "between"];
 };
 const SFB_PERIODS = [["today", "Today"], ["yesterday", "Yesterday"], ["7d", "Last 7 Days"], ["30d", "Last 30 Days"], ["3m", "Last 3 Months"], ["12m", "Last 12 Months"],
   ["mtd", "Month to Date"], ["qtd", "Quarter to Date"], ["ytd", "Year to Date"], ["last-year", "Last Year"]];
 const SFB_ANCHORS = [["today", "Today"], ["30d", "30 days ago"], ["12m", "12 months ago"]];
+const sfbRange = (o) => o === "between" || o === "nbetween";
+/* Negation pairs for date rules: periods use is/isnot, custom ranges use between/nbetween */
+const SFB_NEG = { is: "isnot", isnot: "is", between: "nbetween", nbetween: "between" };
 const sfbDateChoices = (op) => op === "is" || op === "isnot" ? SFB_PERIODS : op === "before" || op === "after" ? SFB_ANCHORS : [];
 const sfbChoiceLabel = (op, v) => { const c = sfbDateChoices(op).find(([k]) => k === v); return c ? c[1] : null; };
 
@@ -1217,7 +1296,7 @@ function OrEditor({ rule, addAlt, onApply }) {
   const blank = () => ({ id: ++sfbUid, field: rule.field, op: rule.op || sfbDefaultOp(rule.field), val: "", val2: "" });
   const [rows, setRows] = useState(() => { const base = [{ ...rule, alts: undefined }, ...(rule.alts || []).map((a) => ({ ...a }))]; return addAlt ? [...base, blank()] : base; });
   const patch = (i, p) => setRows((rs) => rs.map((r, j) => j === i ? { ...r, ...p } : r));
-  const setOp = (i, o) => setRows((rs) => rs.map((r, j) => { if (j !== i) return r; const keep = f.type !== "date" && (o === "between") === (r.op === "between"); return { ...r, op: o, val: keep ? r.val : "", val2: keep ? r.val2 : "" }; }));
+  const setOp = (i, o) => setRows((rs) => rs.map((r, j) => { if (j !== i) return r; const keep = (f.type !== "date" && (o === "between") === (r.op === "between")) || (f.type === "date" && sfbRange(o) && sfbRange(r.op)); return { ...r, op: o, val: keep ? r.val : "", val2: keep ? r.val2 : "" }; }));
   const ok = sfbComplete(rows[0]) && rows.slice(1).every((r) => sfbComplete(r) || (!r.val && !r.val2));
   return <div className="vx or">
     <div className="vx-body or-body">
@@ -1225,7 +1304,7 @@ function OrEditor({ rule, addAlt, onApply }) {
       <div className="or-list">
         {rows.map((r, i) => <div key={r.id} className="or-row">
           <span className={"or-join" + (i ? " is-or" : "")}>{i ? "or" : "Where"}</span>
-          <select className="sfb-sel" value={r.op} onChange={(e) => setOp(i, e.target.value)} aria-label={`Condition ${i + 1}`}>{sfbOpsFor(r.field).map((o) => <option key={o} value={o}>{sfbOpLabel(r.field, o)}</option>)}</select>
+          <select className="sfb-sel" value={r.op} onChange={(e) => setOp(i, e.target.value)} aria-label={`Condition ${i + 1}`}>{sfbOpsShown(r).map((o) => <option key={o} value={o}>{sfbOpLabel(r.field, o, r.val)}</option>)}</select>
           <div className="or-val"><SfbAdvValue r={r} onChange={(p) => patch(i, p)} /></div>
           {rows.length > 1 ? <button type="button" className="sfb-ix" onClick={() => setRows((rs) => rs.filter((_, j) => j !== i))} aria-label={`Remove condition ${i + 1}`}><SfbIcon k="x" /></button> : <span />}
         </div>)}
@@ -1279,7 +1358,7 @@ function ValEditor({ rule, onApply, focusOp }) {
       </button>; };
     const opts = f.options.filter((o) => (!q || o.toLowerCase().includes(q.toLowerCase())) && (kind === "all" || !f.optKind || f.optKind(o) === kind));
     content = <>
-      {f.kinds && <div className="vx-kinds" role="tablist" aria-label={`${f.label} type`}>{f.kinds.map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={kind === k} className={"vx-kind" + (kind === k ? " is-on" : "")} onClick={() => setKind(k)}>{l}</button>)}</div>}
+      {f.kinds && <div className="vx-kinds"><div className="sbg" role="group" aria-label={`${f.label} type`}>{f.kinds.map(([k, l]) => <button key={k} type="button" aria-pressed={kind === k} className="sbg-item" onClick={() => setKind(k)}>{l}</button>)}</div></div>}
       {!f.groups && (f.options.length > 6 || f.kinds) && <div className="vx-search"><input className="fq-in" autoFocus placeholder={`Search ${f.label.toLowerCase()}`} value={q} onChange={(e) => setQ(e.target.value)} aria-label={`Search ${f.label.toLowerCase()}`} /></div>}
       <div className="vx-list">
         {f.groups
@@ -1296,9 +1375,9 @@ function ValEditor({ rule, onApply, focusOp }) {
         ? <div className="vx-pair"><input className="fq-in" autoFocus type="number" placeholder="Min" value={st.val} onChange={(e) => set({ val: e.target.value })} onKeyDown={enter} aria-label="Minimum" /><input className="fq-in" type="number" placeholder="Max" value={st.val2} onChange={(e) => set({ val2: e.target.value })} onKeyDown={enter} aria-label="Maximum" /></div>
         : <input className="fq-in" autoFocus type="number" placeholder={ph} value={st.val} onChange={(e) => set({ val: e.target.value })} onKeyDown={enter} aria-label={f.label} />}
     </div>;
-  } else if (op === "between") {
+  } else if (sfbRange(op)) {
     content = <div className="vx-body">
-      <div className="vx-title">{f.label} between</div>
+      <div className="vx-title">{f.label} {SFB_OPS[op]}</div>
       <div className="vx-pair"><input className="fq-in" type="date" value={st.val} onChange={(e) => set({ val: e.target.value })} aria-label="From" /><input className="fq-in" type="date" value={st.val2} onChange={(e) => set({ val2: e.target.value })} aria-label="To" /></div>
     </div>;
   } else {
@@ -1352,10 +1431,12 @@ function sfbTest(r, s) {
     if (r.op === "none") return !v.some((x) => r.val.includes(x));
     return f.groups.every(([, opts]) => { const sel = opts.filter((o) => r.val.includes(o)); return !sel.length || sel.some((o) => v.includes(o)); });
   }
+  if (f.type === "enum" && r.op === "all") return r.val.every((x) => v.includes(x));
   if (f.type === "enum") { const hit = v.some((x) => r.val.includes(x)); return r.op === "any" ? hit : !hit; }
   if (f.type === "date") {
     const dates = v.map(sfbParse).filter(Boolean);
     if (r.op === "isnot") return !dates.some((d) => sfbDateHit("is", r, d));
+    if (r.op === "nbetween") return !dates.some((d) => sfbDateHit("between", r, d));
     return dates.some((d) => sfbDateHit(r.op, r, d));
   }
   const a = Number(r.val), b = Number(r.val2);
@@ -1364,7 +1445,7 @@ function sfbTest(r, s) {
 function sfbComplete(r) {
   if (!r.op) return false;
   if (SFB_FIELDS[r.field].type === "enum") return Array.isArray(r.val) && r.val.length > 0;
-  if (r.op === "between") {
+  if (sfbRange(r.op)) {
     if (SFB_FIELDS[r.field].type === "date" && (r.val || r.val2) && (!r.val || !r.val2)) return true;
     if (r.val === "" || r.val2 === "") return false;
     return SFB_FIELDS[r.field].type === "date" ? sfbParse(r.val) <= sfbParse(r.val2) : Number(r.val) <= Number(r.val2);
@@ -1376,7 +1457,7 @@ function sfbLogic(st) {
   const hasAlts = (r) => r.alts && r.alts.length;
   return { join: "and", groups: [{ join: "and", rules: st.chips.filter((r) => !hasAlts(r)) }, ...st.chips.filter(hasAlts).map((r) => ({ join: "or", rules: [r, ...r.alts] }))] };
 }
-const sfbAltText = (r) => [r, ...(r.alts || [])].filter(sfbComplete).map((x) => SFB_FIELDS[x.field].type === "date" && (x.op === "is" || x.op === "between") ? sfbValText(x) : `${sfbOpLabel(x.field, x.op)} ${sfbValText(x)}`).join(" or ");
+const sfbAltText = (r) => [r, ...(r.alts || [])].filter(sfbComplete).map((x) => SFB_FIELDS[x.field].type === "date" && (x.op === "is" || x.op === "between") ? sfbValText(x) : `${sfbOpLabel(x.field, x.op, x.val)} ${sfbValText(x)}`).join(" or ");
 function sfbLive(st) { return sfbLogic(st).groups.map((g) => ({ join: g.join, rules: g.rules.filter(sfbComplete) })).filter((g) => g.rules.length); }
 function sfbMatch(st, s) {
   const gs = sfbLive(st); if (!gs.length) return true;
@@ -1392,20 +1473,21 @@ function sfbValText(r) {
     return parts.join(" · ");
   }
   if (r.field === "frequency") return sfbFreqText(r);
-  if (t === "enum") { const v = r.val || []; return v.length <= 2 ? v.join(", ") : `${v[0]}, +${v.length - 1} more`; }
-  if ((r.val === "" || r.val == null) && !(t === "date" && r.op === "between" && r.val2)) return "";
+  if (t === "enum") { const v = r.field === "campaign" ? campChipParts(r.val || []) : (r.val || []); return v.length <= 2 ? v.join(", ") : `${v[0]}, +${v.length - 1} more`; }
+  if ((r.val === "" || r.val == null) && !(t === "date" && sfbRange(r.op) && r.val2)) return "";
   if (t === "money" || t === "number") {
     const f = (x) => t === "money" ? "$" + Number(x).toLocaleString("en-US") : Number(x).toLocaleString("en-US");
     return r.op === "between" ? `${f(r.val)} – ${r.val2 !== "" ? f(r.val2) : "…"}` : f(r.val);
   }
-  if (r.op === "between") return r.val && r.val2 ? `${sfbFmtDate(r.val)} – ${sfbFmtDate(r.val2)}` : r.val ? `since ${sfbFmtDate(r.val)}` : r.val2 ? `until ${sfbFmtDate(r.val2)}` : "";
+  if (sfbRange(r.op)) return r.val && r.val2 ? `${sfbFmtDate(r.val)} – ${sfbFmtDate(r.val2)}` : r.val ? `since ${sfbFmtDate(r.val)}` : r.val2 ? `until ${sfbFmtDate(r.val2)}` : "";
   const c = sfbChoiceLabel(r.op, r.val);
   if (c) return r.op === "before" || r.op === "after" ? c.toLowerCase() : c;
   return sfbFmtDate(r.val);
 }
 const sfbRuleText = (r) => (SFB_FIELDS[r.field].type === "date" && r.op === "between" && (!r.val || !r.val2))
   ? `${SFB_FIELDS[r.field].label} ${sfbValText(r)}`.trim()
-  : `${SFB_FIELDS[r.field].label} ${sfbOpLabel(r.field, r.op)} ${sfbValText(r)}`.trim();
+  : (SFB_FIELDS[r.field].type === "date" && r.op === "nbetween" && (!r.val || !r.val2)) ? `${SFB_FIELDS[r.field].label} not ${sfbValText(r)}`.trim()
+  : `${SFB_FIELDS[r.field].label} ${sfbOpLabel(r.field, r.op, r.val)} ${sfbValText(r)}`.trim();
 /* Readable summary of the advanced logic for the collapsed chip, e.g. Supporter type is Individual and (Total donated > $5,000 or …) */
 function sfbAdvSummary(st) {
   const gs = sfbLive(st), top = sfbLogic(st).join;
@@ -1441,31 +1523,33 @@ const SFB_EMPTY = { mode: "simple", chips: [], adv: null };
 
 /* ═══ DONATION DATE PANEL — qualifier-first date range filter (uploaded design) ═══
    The panel is the simple-mode editor for every donation date rule. Each panel state maps to exactly one rule:
-   qualifier → field, timeframe chip → "is" + period code (stays rolling), custom dates → "between" (one side may be empty). */
+   qualifier → field, timeframe chip → "is" + period code (stays rolling), custom dates → "between" (one side may be empty).
+   stage.neg carries "is not": period → "isnot", custom dates → "nbetween", so editing the dates never drops the negation. */
 const SFB_DATE_FIELD = { any: "donationDate", first: "firstDonation", last: "lastDonation" };
 const SFB_DATE_SHORT = { donationDate: "Donation date", firstDonation: "First donation", lastDonation: "Most recent donation" };
 const sfbIsDate = (f) => SFB_FIELDS[f].type === "date" && !SFB_FIELDS[f].plain;
 const sfbSlot = (f) => sfbIsDate(f) ? "donationDate" : f;
-const DRF_BLANK = { type: "any", tf: "custom", start: "", end: "" };
+const DRF_BLANK = { type: "any", tf: "custom", start: "", end: "", neg: false };
 const drfShift = (iso, n) => { const d = sfbParse(iso); return d ? drfFmt(sfbAddDays(d, n)) : ""; };
 function sfbRuleToStage(r) {
   const type = Object.keys(SFB_DATE_FIELD).find((k) => SFB_DATE_FIELD[k] === r.field) || "any";
+  const neg = r.op === "isnot" || r.op === "nbetween";
   if (!r.op) return { ...DRF_BLANK, type };
-  if (r.op === "between") return { type, tf: "custom", start: r.val || "", end: r.val2 || "" };
+  if (sfbRange(r.op)) return { type, neg, tf: "custom", start: r.val || "", end: r.val2 || "" };
   if (r.op === "after" || r.op === "before") {
     const a = sfbAnchor(r.val); const iso = a ? drfFmt(a) : "";
-    return r.op === "after" ? { type, tf: "custom", start: drfShift(iso, 1), end: "" } : { type, tf: "custom", start: "", end: drfShift(iso, -1) };
+    return r.op === "after" ? { type, neg, tf: "custom", start: drfShift(iso, 1), end: "" } : { type, neg, tf: "custom", start: "", end: drfShift(iso, -1) };
   }
   const code = r.val === "lastyear" ? "last-year" : r.val;
   const range = drfDateRange(code);
-  if (range) return { type, tf: code, start: range.start, end: range.end };
+  if (range) return { type, neg, tf: code, start: range.start, end: range.end };
   const p = sfbPeriod(code);
-  if (p) return { type, tf: "custom", start: drfFmt(p[0]), end: drfFmt(p[1]) };
-  return { type, tf: "custom", start: r.val || "", end: r.val || "" };
+  if (p) return { type, neg, tf: "custom", start: drfFmt(p[0]), end: drfFmt(p[1]) };
+  return { type, neg, tf: "custom", start: r.val || "", end: r.val || "" };
 }
 const sfbStageToRule = (st) => st.tf !== "custom"
-  ? { field: SFB_DATE_FIELD[st.type], op: "is", val: st.tf, val2: "" }
-  : { field: SFB_DATE_FIELD[st.type], op: "between", val: st.start, val2: st.end };
+  ? { field: SFB_DATE_FIELD[st.type], op: st.neg ? "isnot" : "is", val: st.tf, val2: "" }
+  : { field: SFB_DATE_FIELD[st.type], op: st.neg ? "nbetween" : "between", val: st.start, val2: st.end };
 const drfValid = (st) => st.tf !== "custom" || ((st.start || st.end) && (!st.start || !st.end || st.start <= st.end));
 function drfBadge(st) {
   if (st.tf !== "custom") {
@@ -1489,7 +1573,8 @@ function CampaignPicker({ initial, initialOp, focusOp, onApply, editing, onRemov
   const [types, setTypes] = useState(CAMP_TYPES);
   const tog = (arr, set, v) => set(arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v]);
   const diff = (a, b) => a.filter((x) => !b.includes(x)).length + b.filter((x) => !a.includes(x)).length;
-  const nOpts = diff(status, CAMP_STATUS_DEFAULT) + diff(types, CAMP_TYPES);
+  const nOpts = diff(types, CAMP_TYPES);
+  const statusKind = status.length === 1 ? status[0] : "all";
   const optsRef = useRef(null);
   useEffect(() => {
     if (!optsOpen) return;
@@ -1504,13 +1589,32 @@ function CampaignPicker({ initial, initialOp, focusOp, onApply, editing, onRemov
     {badge && <span className="cp-badge" style={{ background: badge.bg, color: badge.c }}>{badge.t}</span>}
   </button>;
   const t = q.trim().toLowerCase();
+  const [openFam, setOpenFam] = useState(() => CAMPS.filter((c) => (initial || []).some((v) => v.endsWith(CAMP_PAGE) && v.startsWith(c.name) || campKids(c).some((k) => k.name === v))).map((c) => c.id));
+  const hit = (x) => [x.name, x.date, x.owner].some((y) => y.toLowerCase().includes(t));
+  const kidHits = (c) => t ? campKids(c).filter(hit) : campKids(c);
   const shown = CAMPS.filter((c) =>
     (!status.length || status.includes(campStatus(c))) &&
     (!types.length || types.includes(campType(c))) &&
-    (!t || [c.name, c.date, c.owner, campType(c)].some((x) => x.toLowerCase().includes(t))));
-  const hidden = sel.filter((n) => !shown.some((c) => c.name === n)).length;
+    (!t || hit(c) || campType(c).toLowerCase().includes(t) || kidHits(c).length));
+  const famOf = (tok) => { if (tok.endsWith(CAMP_PAGE)) return tok.slice(0, -CAMP_PAGE.length); const c = campByName(tok); return c && c.parent ? campParentOf(c).name : tok; };
+  const hidden = sel.filter((n) => !shown.some((c) => c.name === famOf(n))).length;
+  /* parent = whole family incl. future partner pages; children / original page narrow it */
+  const famState = (c) => sel.includes(c.name) ? "on" : (sel.includes(c.name + CAMP_PAGE) || campKids(c).some((k) => sel.includes(k.name))) ? "partial" : "off";
+  const toggleFam = (c) => { const parts = [c.name, c.name + CAMP_PAGE, ...campKids(c).map((k) => k.name)];
+    setSel(famState(c) === "on" ? sel.filter((x) => x !== c.name) : [...sel.filter((x) => !parts.includes(x)), c.name]); };
+  const togglePart = (c, tok) => {
+    if (sel.includes(c.name)) { const rest = [c.name + CAMP_PAGE, ...campKids(c).map((k) => k.name)].filter((x) => x !== tok); setSel([...sel.filter((x) => x !== c.name), ...rest]); return; }
+    const next = sel.includes(tok) ? sel.filter((x) => x !== tok) : [...sel, tok];
+    const all = [c.name + CAMP_PAGE, ...campKids(c).map((k) => k.name)];
+    setSel(all.every((x) => next.includes(x)) ? [...next.filter((x) => !all.includes(x)), c.name] : next);
+  };
+  const isOpen = (c) => openFam.includes(c.id) || (!!t && !hit(c) && kidHits(c).length > 0);
+  const CpCb = ({ st }) => <span className={"sfb-cb" + (st !== "off" ? " is-on" : "")} aria-hidden="true">{st === "on" ? <svg width="10" height="10" viewBox="0 0 12 12" fill="none"><path d="M2.5 6l2.5 2.5 4.5-5" stroke="#FFF" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg> : st === "partial" ? <svg width="10" height="10" viewBox="0 0 12 12" fill="none"><path d="M3 6h6" stroke="#FFF" strokeWidth="1.8" strokeLinecap="round" /></svg> : null}</span>;
   return (
     <div className="cp" role="group" aria-label="Campaign filter">
+      <div className="vx-kinds cp-kinds"><div className="sbg" role="group" aria-label="Campaign status">
+        {[["all", "All"], ...CAMP_STATUSES.map((v) => [v, v])].map(([k, l]) => <button key={k} type="button" aria-pressed={statusKind === k} className="sbg-item" onClick={() => setStatus(k === "all" ? CAMP_STATUSES : [k])}>{l}</button>)}
+      </div></div>
       <div className="cp-top">
         <label className="cp-search">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#111928" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
@@ -1523,23 +1627,49 @@ function CampaignPicker({ initial, initialOp, focusOp, onApply, editing, onRemov
         </button>
         {optsOpen && (
           <div className="cpo" id="cp-options">
-            <div className="cpo-group" role="group" aria-label="Status">
-              <div className="cpo-title">Status</div>
-              {CAMP_STATUSES.map((v) => swRow(v, status.includes(v), () => tog(status, setStatus, v), null, status.length === 1 && status.includes(v)))}
-            </div>
-            <div className="cpo-sep" />
             <div className="cpo-group" role="group" aria-label="Campaign Type">
               <div className="cpo-title">Campaign Type</div>
               {CAMP_TYPES.map((v) => swRow(v, types.includes(v), () => tog(types, setTypes, v), CAMP_TYPE_BADGE[v], types.length === 1 && types.includes(v)))}
             </div>
-            {nOpts > 0 && <button type="button" className="cpo-reset" onClick={() => { setStatus(CAMP_STATUS_DEFAULT); setTypes(CAMP_TYPES); }}>Reset options</button>}
+            {nOpts > 0 && <button type="button" className="cpo-reset" onClick={() => setTypes(CAMP_TYPES)}>Reset options</button>}
           </div>
         )}
         </div>
       </div>
       <div className="cp-list" role="listbox" aria-multiselectable="true" aria-label="Campaigns">
-        {shown.length === 0 && <div className="cp-empty">No campaigns match{q ? ` “${q.trim()}”` : ""}{nOpts ? " with these options" : ""}.</div>}
-        {shown.map((c) => { const on = sel.includes(c.name); return (
+        {shown.length === 0 && <div className="cp-empty">No campaigns match{q ? ` “${q.trim()}”` : ""}{nOpts || statusKind !== "all" ? " with these options" : ""}.</div>}
+        {shown.map((c) => { const kids = campKids(c);
+          if (kids.length) { const st = famState(c), open = isOpen(c), list = t && !hit(c) ? kidHits(c) : kids; return (
+          <div key={c.id} className="cp-fam">
+            <div className="cp-prow">
+              <button type="button" role="option" aria-selected={st === "on"} aria-checked={st === "partial" ? "mixed" : st === "on"} className="cp-item" onClick={() => toggleFam(c)}>
+                <CpCb st={st} />
+                <span className="cp-main">
+                  <span className="cp-name">{c.name}</span>
+                  <span className="cp-meta">{c.date} · {c.owner} · {kids.length} fundraiser{kids.length === 1 ? "" : "s"}</span>
+                </span>
+                <span className="cp-badges">
+                  {c.badge && <span className="cp-badge" style={{ background: c.bg, color: c.bc }}>{c.badge}</span>}
+                  {c.archived && <span className="cp-badge" style={{ background: "#F3F4F6", color: "#1F2A37" }}>Archived</span>}
+                </span>
+              </button>
+              <button type="button" className="cp-exp" aria-expanded={open} aria-label={`${open ? "Hide" : "Show"} fundraiser pages for ${c.name}`} onClick={() => setOpenFam(openFam.includes(c.id) ? openFam.filter((x) => x !== c.id) : [...openFam, c.id])}>
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true" style={{ transform: open ? "rotate(180deg)" : "none", transition: "transform .15s" }}><path d="M4 6l4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
+              </button>
+            </div>
+            {open && <div className="cp-kids" role="group" aria-label={`Fundraiser pages for ${c.name}`}>
+              {(!t || hit(c)) && <button type="button" role="option" aria-selected={st === "on" || sel.includes(c.name + CAMP_PAGE)} className="cp-item cp-kid" onClick={() => togglePart(c, c.name + CAMP_PAGE)}>
+                <CpCb st={st === "on" || sel.includes(c.name + CAMP_PAGE) ? "on" : "off"} />
+                <span className="cp-main"><span className="cp-name">Original campaign page</span><span className="cp-meta">Donations made directly on the campaign</span></span>
+              </button>}
+              {list.map((k) => { const kon = st === "on" || sel.includes(k.name); return (
+                <button key={k.id} type="button" role="option" aria-selected={kon} className="cp-item cp-kid" onClick={() => togglePart(c, k.name)}>
+                  <CpCb st={kon ? "on" : "off"} />
+                  <span className="cp-main"><span className="cp-name">{k.name}</span><span className="cp-meta">by {k.owner} · {k.date}</span></span>
+                </button>); })}
+            </div>}
+          </div>); }
+          const on = sel.includes(c.name); return (
           <button key={c.id} type="button" role="option" aria-selected={on} className="cp-item" onClick={() => tog(sel, setSel, c.name)}>
             <SfbCb on={on} />
             <span className="cp-main">
@@ -1617,7 +1747,7 @@ function DonationDatePanel({ stage, setStage, onApply, onClear, editing }) {
             <input type="date" id="sfb-drf-end" value={stage.end} min={stage.start || undefined} onChange={(e) => setStage((p) => ({ ...p, tf: "custom", end: e.target.value }))} />
           </div>
           <div className="dbox-date-range-filter__total-range" aria-live="polite">
-            <span className="dbox-badge">{badge.kind && <><strong>{badge.kind}</strong>&nbsp;·&nbsp;</>}<span>{badge.text}</span></span>
+            <span className="dbox-badge">{stage.neg && badge.kind && <><strong>Is not</strong>&nbsp;·&nbsp;</>}{badge.kind && <><strong>{badge.kind}</strong>&nbsp;·&nbsp;</>}<span>{badge.text}</span></span>
           </div>
         </div>
       </div>
@@ -1662,8 +1792,8 @@ function SfbAdvValue({ r, onChange, enumOpen, setEnumOpen }) {
       ? <div className="sfb-vwrap"><input className="sfb-in" type="number" placeholder="Min" value={r.val} onChange={(e) => onChange({ val: e.target.value })} /><input className="sfb-in" type="number" placeholder="Max" value={r.val2} onChange={(e) => onChange({ val2: e.target.value })} /></div>
       : <div className="sfb-vwrap"><input className="sfb-in" type="number" placeholder={ph} value={r.val} onChange={(e) => onChange({ val: e.target.value })} /></div>;
   }
-  if (f.plain && r.op !== "between") return <div className="sfb-vwrap"><input className="sfb-in" type="date" value={r.val} onChange={(e) => onChange({ val: e.target.value })} aria-label="Date" /></div>;
-  if (r.op === "between") return <div className="sfb-vwrap"><input className="sfb-in" type="date" value={r.val} onChange={(e) => onChange({ val: e.target.value })} aria-label="From" /><input className="sfb-in" type="date" value={r.val2} onChange={(e) => onChange({ val2: e.target.value })} aria-label="To" /></div>;
+  if (f.plain && !sfbRange(r.op)) return <div className="sfb-vwrap"><input className="sfb-in" type="date" value={r.val} onChange={(e) => onChange({ val: e.target.value })} aria-label="Date" /></div>;
+  if (sfbRange(r.op)) return <div className="sfb-vwrap"><input className="sfb-in" type="date" value={r.val} onChange={(e) => onChange({ val: e.target.value })} aria-label="From" /><input className="sfb-in" type="date" value={r.val2} onChange={(e) => onChange({ val2: e.target.value })} aria-label="To" /></div>;
   const list = sfbDateChoices(r.op), canDate = true;
   const custom = canDate && (r._date || (r.val && !list.some(([k]) => k === r.val)));
   return (
@@ -1767,9 +1897,13 @@ function SupporterFilterBar({ state, setState, resultCount, lead, trail, searchA
     upd((n) => { const r = findIn(n, pop.id); r.field = f; r.sub = undefined; if (!sameType) { r.op = sfbDefaultOp(f); r.val = SFB_FIELDS[f].type === "enum" ? [] : ""; r.val2 = ""; } });
     if (sameType) close(); else open("val", pop.id, seg(pop.id, "val"));
   };
-  const pickOp = (o) => {
+  const pickOp = (o0) => {
     const prev = rule.op, t = SFB_FIELDS[rule.field].type;
+    /* A custom range stays a range when only the negation changes: between + "is not" → not between, not between + "is" → between */
+    const flip = t === "date" && ((prev === "between" && o0 === "isnot") || (prev === "nbetween" && o0 === "is"));
+    const o = flip ? SFB_NEG[prev] : o0;
     const keep = t === "enum" || (["is", "isnot"].includes(prev) && ["is", "isnot"].includes(o)) || (["before", "after"].includes(prev) && ["before", "after"].includes(o))
+      || (t === "date" && sfbRange(prev) && sfbRange(o))
       || (t !== "date" && prev && prev !== "between" && o !== "between");
     upd((n) => { const r = findIn(n, pop.id); r.op = o; if (!keep) { r.val = ""; r.val2 = ""; } });
     const after = { ...rule, op: o, val: keep ? rule.val : "", val2: keep ? rule.val2 : "" };
@@ -1811,8 +1945,8 @@ function SupporterFilterBar({ state, setState, resultCount, lead, trail, searchA
   const advField = (gi, ri, f) => updAdv((a) => { const r = advRule(a, gi, ri); const keep = SFB_FIELDS[f].type === SFB_FIELDS[r.field].type && sfbOpsFor(f).includes(r.op); r.field = f; if (!keep) Object.assign(r, sfbDefaultRule(f), { id: r.id }); });
   const advOp = (gi, ri, o) => updAdv((a) => {
     const r = advRule(a, gi, ri), prev = r.op, t = SFB_FIELDS[r.field].type; r.op = o; r._date = false;
-    const keep = t === "enum" || (["is", "isnot"].includes(prev) && ["is", "isnot"].includes(o)) || (["before", "after"].includes(prev) && ["before", "after"].includes(o)) || (t !== "date" && prev !== "between" && o !== "between");
-    if (!keep) { r.val = t === "date" && o !== "between" ? (sfbDateChoices(o)[0] || [""])[0] : ""; r.val2 = ""; }
+    const keep = t === "enum" || (["is", "isnot"].includes(prev) && ["is", "isnot"].includes(o)) || (["before", "after"].includes(prev) && ["before", "after"].includes(o)) || (t === "date" && sfbRange(prev) && sfbRange(o)) || (t !== "date" && prev !== "between" && o !== "between");
+    if (!keep) { r.val = t === "date" && !sfbRange(o) ? (sfbDateChoices(o)[0] || [""])[0] : ""; r.val2 = ""; }
   });
 
   /* ── popover bodies ── */
@@ -1876,7 +2010,7 @@ function SupporterFilterBar({ state, setState, resultCount, lead, trail, searchA
       upd((n) => { const r = findIn(n, pop.id); const [a, ...rest] = rows; r.op = a.op; r.val = a.val; r.val2 = a.val2; const alts = rest.filter(sfbComplete).map((x) => ({ ...x })); if (alts.length) r.alts = alts; else delete r.alts; });
       close(); }} />;
     if (pop.type === "drf") return <DonationDatePanel stage={drf} setStage={setDrf} onApply={applyDrf} onClear={clearDrf} editing={!!pop.id} />;
-    if (pop.type === "op") return sfbOpsFor(rule.field).map((o) => <MenuItem key={o} label={sfbOpLabel(rule.field, o)} checked={o === rule.op} onClick={() => pickOp(o)} />);
+    if (pop.type === "op") return sfbOpsShown(rule).map((o) => <MenuItem key={o} label={sfbOpLabel(rule.field, o, rule.val)} checked={o === rule.op} onClick={() => pickOp(o)} />);
     if (pop.type === "more") return <>
       {SFB_FIELDS[rule.field].type !== "enum" && <MenuItem icon="branch" label="Add an “or” condition" onClick={() => open("or", rule.id, seg(rule.id, "more"), { addAlt: true })} />}
       <MenuItem icon="copy" label="Duplicate" onClick={() => { upd((n) => { const i = n.chips.findIndex((c) => c.id === rule.id); n.chips.splice(i + 1, 0, { ...JSON.parse(JSON.stringify(rule)), id: ++sfbUid }); }); close(); }} />
@@ -1915,7 +2049,7 @@ function SupporterFilterBar({ state, setState, resultCount, lead, trail, searchA
                       {Object.entries(SFB_FIELDS).filter(([k]) => k !== "segment").map(([k, f]) => <option key={k} value={k}>{f.label}</option>)}
                     </select>
                     <select className="sfb-sel" value={r.op || ""} onChange={(e) => advOp(gi, ri, e.target.value)} aria-label="Condition">
-                      {sfbOpsFor(r.field).map((o) => <option key={o} value={o}>{sfbOpLabel(r.field, o)}</option>)}
+                      {sfbOpsShown(r).map((o) => <option key={o} value={o}>{sfbOpLabel(r.field, o, r.val)}</option>)}
                     </select>
                     <SfbAdvValue r={r} onChange={(patch) => updAdv((a) => Object.assign(advRule(a, gi, ri), patch))} enumOpen={enumOpen === ek} setEnumOpen={(v) => setEnumOpen(v ? ek : null)} />
                     <button className="sfb-ix" onClick={() => { setEnumOpen(null); updAdv((a) => { a.groups[gi].rules.splice(ri, 1); if (!a.groups[gi].rules.length) a.groups.splice(gi, 1); }); }} aria-label="Remove condition"><SfbIcon k="x" /></button>
@@ -1959,7 +2093,7 @@ function SupporterFilterBar({ state, setState, resultCount, lead, trail, searchA
           <button className="sfb-x" onClick={() => removeChip(r.id)} aria-label={`Remove ${label} filter`}><SfbIcon k="xc" /></button>
           <button className="sfb-field" data-sfb-trigger aria-haspopup="dialog" aria-expanded={isOpen(r.id, "or")} onClick={() => toggle("or", r.id, seg(r.id, "or"))}><SfbIcon k={f.type === "date" ? "date" : f.type} />{label}</button>
           <button className="sfb-val sfb-or-val" data-sfb-trigger aria-haspopup="dialog" aria-expanded={isOpen(r.id, "or")} title={txt} onClick={() => toggle("or", r.id, seg(r.id, "or"))}>
-            {[r, ...r.alts].filter(sfbComplete).map((x, i) => <React.Fragment key={x.id}>{i > 0 && <span className="sfb-adv-join"> or </span>}{SFB_FIELDS[x.field].type === "date" && (x.op === "is" || x.op === "between") ? sfbValText(x) : `${sfbOpLabel(x.field, x.op)} ${sfbValText(x)}`}</React.Fragment>)}
+            {[r, ...r.alts].filter(sfbComplete).map((x, i) => <React.Fragment key={x.id}>{i > 0 && <span className="sfb-adv-join"> or </span>}{SFB_FIELDS[x.field].type === "date" && (x.op === "is" || x.op === "between") ? sfbValText(x) : `${sfbOpLabel(x.field, x.op, x.val)} ${sfbValText(x)}`}</React.Fragment>)}
           </button>
           <button className="sfb-more" data-sfb-trigger data-sfb-seg={`${r.id}-more`} aria-label="More options" aria-expanded={isOpen(r.id, "more")} onClick={() => toggle("more", r.id, seg(r.id, "more"))}><SfbIcon k="dots" /></button>
         </div>
@@ -1992,7 +2126,7 @@ function SupporterFilterBar({ state, setState, resultCount, lead, trail, searchA
       <div className={"sfb-chip" + (sfbComplete(r) ? "" : " is-incomplete")}>
         <button className="sfb-x" onClick={() => removeChip(r.id)} aria-label={`Remove ${f.label} filter`}><SfbIcon k="xc" /></button>
         <button className="sfb-field" data-sfb-trigger data-sfb-seg={`${r.id}-field`} aria-expanded={isOpen(r.id, "field")} onClick={() => toggle("field", r.id, seg(r.id, "field"))}><SfbIcon k={f.type} />{f.label}</button>
-        <button className="sfb-op" data-sfb-trigger data-sfb-seg={`${r.id}-op`} aria-haspopup="menu" aria-expanded={isOpen(r.id, "op")} onClick={() => toggle("op", r.id, seg(r.id, "op"))}>{sfbOpLabel(r.field, r.op || sfbDefaultOp(r.field))}</button>
+        <button className="sfb-op" data-sfb-trigger data-sfb-seg={`${r.id}-op`} aria-haspopup="menu" aria-expanded={isOpen(r.id, "op")} onClick={() => toggle("op", r.id, seg(r.id, "op"))}>{sfbOpLabel(r.field, r.op || sfbDefaultOp(r.field), r.val)}</button>
         <button className="sfb-val" data-sfb-trigger data-sfb-seg={`${r.id}-val`} aria-expanded={isOpen(r.id, "val")} onClick={() => toggle("val", r.id, seg(r.id, "val"))}>{sfbValText(r) || <span className="sfb-ph">Select value</span>}</button>
         <button className="sfb-more" data-sfb-trigger data-sfb-seg={`${r.id}-more`} aria-label="More options" aria-expanded={isOpen(r.id, "more")} onClick={() => toggle("more", r.id, seg(r.id, "more"))}><SfbIcon k="dots" /></button>
       </div>
